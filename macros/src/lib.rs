@@ -73,7 +73,10 @@ pub fn versioned(attr: TokenStream, item: TokenStream) -> TokenStream {
     let latest = args.latest;
     let mut item = parse_macro_input!(item as ItemMod);
 
-    let schema_name = Ident::new(&item.ident.to_string().to_case(Case::Pascal), item.ident.span());
+    let mod_pascal = item.ident.to_string().to_case(Case::Pascal);
+
+    let schema_name = Ident::new(&mod_pascal, item.ident.span());
+    let latest_name = Ident::new(&format!("Latest{}", mod_pascal), item.ident.span());
 
     let Some((brace, mod_items)) = item.content.clone() else {
         return quote! { #item }.into();
@@ -84,7 +87,7 @@ pub fn versioned(attr: TokenStream, item: TokenStream) -> TokenStream {
     let mut versions = vec![];
 
     items.push(parse_quote! {
-        pub type Latest = #latest;
+        pub type #latest_name = #latest;
     });
 
     let resolved = crate_qualifier("versioned-serde");
