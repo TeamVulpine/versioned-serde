@@ -1,3 +1,4 @@
+use convert_case::{Case, Casing};
 use proc_macro::TokenStream;
 use proc_macro_crate::{FoundCrate, crate_name};
 use proc_macro2::Span;
@@ -71,6 +72,8 @@ pub fn versioned(attr: TokenStream, item: TokenStream) -> TokenStream {
     let args = parse_macro_input!(attr as VersionedArgs);
     let latest = args.latest;
     let mut item = parse_macro_input!(item as ItemMod);
+
+    let schema_name = Ident::new(&item.ident.to_string().to_case(Case::Pascal), item.ident.span());
 
     let Some((brace, mod_items)) = item.content.clone() else {
         return quote! { #item }.into();
@@ -197,7 +200,7 @@ pub fn versioned(attr: TokenStream, item: TokenStream) -> TokenStream {
     items.push(parse_quote! {
         #[derive(#(#derive),*)]
         #tag
-        pub enum Schema {
+        pub enum #schema_name {
             #(
                 #versions
                 #names {
@@ -209,7 +212,7 @@ pub fn versioned(attr: TokenStream, item: TokenStream) -> TokenStream {
     });
 
     items.push(parse_quote! {
-        impl Into<#latest> for Schema {
+        impl Into<#latest> for #schema_name {
             fn into(self) -> #latest {
                 return match self {
                     #(
